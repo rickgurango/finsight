@@ -85,12 +85,11 @@ function StockTab() {
     setLoading(true); setStock(null); setErr(false);
     try {
       const raw = await callClaude(
-        `You are a financial data API. Return ONLY valid JSON (no markdown, no explanation) for the company or ticker: "${query}".\n` +
-        `Use realistic but clearly simulated figures. JSON shape:\n` +
-        `{"name":"Full Company Name","ticker":"TICK","revenue":"$XXB","eps":"$X.XX","pe":"XX.X×","margin":"XX.X%","growth":"+X.X% or -X.X%","pos":true,"color":"#hexcolor (pick a brand-appropriate accent color)","prices":[12 realistic monthly closing prices as numbers, May2025 to May2026]}`
+        `You are a financial data API. Return ONLY a single valid JSON object, absolutely no other text, no explanation, no markdown. For the company or ticker: "${query}". JSON shape: {"name":"Full Company Name","ticker":"TICK","revenue":"$XXB","eps":"$X.XX","pe":"XX.X×","margin":"XX.X%","growth":"+X.X% or -X.X%","pos":true,"color":"#hexcolor","prices":[12 realistic monthly closing prices as numbers]}`
       );
-      const parsed = JSON.parse(raw.replace(/```json|```/g,"").trim());
-      parsed.chartData = parsed.prices.map((p,i)=>({m:MONTHS[i],p}));
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No JSON found");
+      const parsed = JSON.parse(match[0]);
       setStock(parsed);
     } catch { setErr(true); }
     setLoading(false);
