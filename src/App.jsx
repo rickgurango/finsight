@@ -90,6 +90,7 @@ function StockTab() {
       const match = raw.match(/\{[\s\S]*\}/);
       if (!match) throw new Error("No JSON found");
       const parsed = JSON.parse(match[0]);
+      parsed.chartData = parsed.prices.map((p, i) => ({ m: MONTHS[i], p }));
       setStock(parsed);
     } catch { setErr(true); }
     setLoading(false);
@@ -164,7 +165,9 @@ function SentimentTab() {
         `Analyze this business text for sentiment. Return ONLY valid JSON, no markdown fences, no explanation:\n` +
         `{"overallSentiment":"Positive|Neutral|Negative","score":<0-100>,"investorConfidence":<0-100>,"brandPerception":<0-100>,"customerSentiment":<0-100>,"summary":"<2-3 sentence executive summary>"}\n\nText: ${text}`
       );
-      setResult(JSON.parse(raw.replace(/```json|```/g,"").trim()));
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No JSON");
+      setResult(JSON.parse(match[0]));
     } catch { setErr(true); }
     setLoading(false);
   }
@@ -296,14 +299,16 @@ function ExecTab() {
     if (!company.trim()) return;
     setLoading(true); setReport(null);
     const name = company.trim();
-    const raw = await callClaude(
-      `You are a senior analyst at McKinsey. Write a concise executive intelligence report for ${name}.\n\n` +
-      `Use publicly known financials and market context for this company. If it's a lesser-known company, make reasonable estimates clearly labeled as estimates.\n\n` +
-      `Use these exact section headers (bold with **): **Company Overview**, **Financial Health**, **Market Risks**, **Strategic Opportunities**, **Investment Recommendation**.\n` +
-      `Use bullet points with • for Risks and Opportunities (3 each). Be direct, data-driven, C-suite tone.`
-    );
-    setReport(raw);
-    setReported(name);
+    try {
+      const raw = await callClaude(
+        `You are a senior analyst at McKinsey. Write a concise executive intelligence report for ${name}.\n\n` +
+        `Use publicly known financials and market context for this company. If it's a lesser-known company, make reasonable estimates clearly labeled as estimates.\n\n` +
+        `Use these exact section headers (bold with **): **Company Overview**, **Financial Health**, **Market Risks**, **Strategic Opportunities**, **Investment Recommendation**.\n` +
+        `Use bullet points with • for Risks and Opportunities (3 each). Be direct, data-driven, C-suite tone.`
+      );
+      setReport(raw);
+      setReported(name);
+    } catch { setReport(null); }
     setLoading(false);
   }
 
